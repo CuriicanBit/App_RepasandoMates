@@ -17,7 +17,13 @@ export type SubQuestionKind =
   | 'distance_positive'
   | 'stock_balance'
   | 'qualitative_money'
-  | 'qualitative_stock';
+  | 'qualitative_stock'
+  | 'ratio'
+  | 'percent'
+  | 'currency_clp'
+  | 'count_unit'
+  | 'text_choice_category'
+  | 'stat_value';
 
 export interface SubQuestion {
   id: string;
@@ -29,6 +35,13 @@ export interface SubQuestion {
   expectedNumber: number;
   /** For qualitative_money: 'deuda' | 'disponible' | 'cero' ; for qualitative_stock: 'si_sobran' | 'no_faltan' | 'exacto' */
   expectedCategory?: 'deuda' | 'disponible' | 'cero' | 'si_sobran' | 'no_faltan' | 'exacto';
+  /** For ratio sub-questions: simplified pair [a, b] */
+  expectedRatio?: [number, number];
+  /** For text_choice_category: canonical expected text and optional accepted variations */
+  expectedText?: string;
+  acceptedTexts?: string[];
+  /** Optional quick button choices for category questions */
+  choiceOptions?: { value: string; label: string }[];
   /** Human-readable canonical answer displayed in step-by-step & copy helper */
   canonicalAnswer: string;
   /** Accepted unit/context note shown as subtle helper */
@@ -54,10 +67,72 @@ export interface TimelineVisual {
   max?: number;
 }
 
+export interface BarChartVisual {
+  type: 'bar_chart';
+  title: string;
+  unit: string;
+  bars: {
+    label: string;
+    value: number;
+    highlight?: boolean;
+  }[];
+  note?: string;
+}
+
+export interface ProportionBarsVisual {
+  type: 'proportion_bars';
+  title: string;
+  unit?: string;
+  totalLabel?: string;
+  segments: {
+    label: string;
+    parts: number;
+    value?: number;
+    valueLabel?: string;
+  }[];
+}
+
+export interface PercentBarVisual {
+  type: 'percent_bar';
+  title: string;
+  totalLabel: string;
+  partLabel: string;
+  percent: number;
+  secondaryLabel?: string;
+}
+
+export interface FrequencyTableVisual {
+  type: 'frequency_table';
+  title: string;
+  headers: string[];
+  rows: (string | number)[][];
+  totalRow?: (string | number)[];
+  footnote?: string;
+}
+
+export interface DataStripVisual {
+  type: 'data_strip';
+  title: string;
+  unit: string;
+  values: number[];
+  mean?: number;
+  median?: number;
+  mode?: number[];
+  showStats?: boolean;
+}
+
+export type ExerciseVisual =
+  | TimelineVisual
+  | BarChartVisual
+  | ProportionBarsVisual
+  | PercentBarVisual
+  | FrequencyTableVisual
+  | DataStripVisual;
+
 export interface Exercise {
   id: string;
   signature: string;
-  moduleId: Exclude<ModuleId, 'mod4'>;
+  moduleId: ModuleId;
   difficulty: Difficulty;
   source: ExerciseSource;
   /** Reference label when from the uploaded PDF guides (e.g., "Taller de Matemáticas · Act. 3 #6") */
@@ -65,17 +140,20 @@ export interface Exercise {
   category: string;
   title: string;
   prompt: string;
+  /** Optional visual (table or chart) displayed directly inside the exercise statement */
+  promptVisual?: ExerciseVisual;
   /** Main mathematical expression shown in monospace if numeric exercise */
   expression?: string;
   /** Allow decimals like 48 : (6 + 4) = 4.8 */
   allowDecimal?: boolean;
-  /** For M1 and M2 single numeric answers; for M3 we use subQuestions */
+  /** For M1 and M2 single numeric answers; for M3 and M4 we use subQuestions */
   expectedValue?: number;
   expectedDisplay: string;
   subQuestions?: SubQuestion[];
   hints: string[];
   steps: SolutionStep[];
-  visual?: TimelineVisual;
+  /** Visual shown inside the step-by-step explanation */
+  visual?: ExerciseVisual;
   /** Optional parameter tag to generate a similar exercise */
   templateKey: string;
 }
@@ -121,12 +199,13 @@ export interface ModuleInfo {
   topics: string[];
   available: boolean;
   pdfRefs?: string;
+  hasPdfSource?: boolean;
   plannedSubtopics?: { title: string; detail: string }[];
 }
 
 export interface ExamSession {
   active: boolean;
-  moduleId: Exclude<ModuleId, 'mod4'>;
+  moduleId: ModuleId;
   difficulty: Difficulty;
   source: ExerciseSource;
   exercises: Exercise[];
@@ -147,7 +226,7 @@ export interface ExamSession {
 export interface ActiveExerciseSet {
   id: string;
   seriesNumber: number;
-  moduleId: Exclude<ModuleId, 'mod4'>;
+  moduleId: ModuleId;
   difficulty: Difficulty;
   source: ExerciseSource;
   createdAt: string;
@@ -156,14 +235,35 @@ export interface ActiveExerciseSet {
   itemStatus: Record<string, 'correcto' | 'parcial' | 'incorrecto'>;
 }
 
+export interface CompletedSeriesRecord {
+  id: string;
+  moduleId: ModuleId | 'daily';
+  difficulty: Difficulty;
+  correctCount: number;
+  total: number;
+  stars: number;
+  completedAt: string;
+  isDailyChallenge?: boolean;
+  dayKey?: string;
+}
+
+export interface DailyChallengeState {
+  dayKey: string;
+  set: ActiveExerciseSet;
+}
+
 export interface AppStorageState {
   version: number;
   attempts: AttemptRecord[];
   activeSets: Record<string, ActiveExerciseSet>;
   seriesCounter: number;
   seenSignatures: string[];
+  /** Optional fields added in motivation update (safe for existing v2 backups) */
+  completedSeries?: CompletedSeriesRecord[];
+  dailyChallenge?: DailyChallengeState;
+  adaptiveLevels?: Partial<Record<ModuleId, Difficulty>>;
   preferences: {
-    lastModuleId: Exclude<ModuleId, 'mod4'>;
+    lastModuleId: ModuleId;
     lastDifficulty: Difficulty;
     lastSource: ExerciseSource;
     lastMode: PracticeMode;

@@ -9,7 +9,7 @@ export interface TheoryExample {
 
 export interface TheoryLesson {
   id: string;
-  moduleId: Exclude<ModuleId, 'mod4'>;
+  moduleId: ModuleId;
   title: string;
   summary: string;
   keyPoints: { label: string; detail: string }[];
@@ -234,6 +234,176 @@ export const THEORY_LESSONS: TheoryLesson[] = [
           'Como el saldo es negativo, queda con una deuda de $4.000.',
         ],
         result: 'Saldo: −$4.000 · Conclusión: Queda con deuda de $4.000',
+      },
+    ],
+  },
+  {
+    id: 'm4-razones-proporciones',
+    moduleId: 'mod4',
+    title: '1. Razones, regla de tres y reparto proporcional',
+    summary:
+      'Una razón compara dos cantidades mediante división (ejemplo: 2 mujeres por cada 3 hombres, escrito 2:3). Una proporción iguala dos razones y nos permite resolver reglas de tres y repartos justos.',
+    keyPoints: [
+      {
+        label: 'Simplificar una razón',
+        detail: 'Divide ambos números por el mismo divisor hasta que no puedan reducirse más. Ejemplo: 12:18 → dividimos por 6 → 2:3.',
+      },
+      {
+        label: 'Regla de tres directa',
+        detail: 'Si al aumentar una cantidad la otra también aumenta en la misma medida (más familias = más cajas), multiplica en cruz y divide por el número que sobra.',
+      },
+      {
+        label: 'Método del valor de 1 parte (reparto)',
+        detail: 'Suma las partes (ejemplo: 2 + 3 = 5 partes iguales). Divide el total por esas partes para hallar cuánto vale 1 parte, y luego multiplica para cada grupo.',
+      },
+      {
+        label: 'Comprobación infalible',
+        detail: 'En todo reparto proporcional, la suma de lo que recibe cada grupo debe ser exactamente igual al monto total inicial.',
+      },
+    ],
+    signTable: {
+      caption: 'Resumen rápido de fórmulas con palabras simples',
+      headers: ['Concepto', 'Cómo se calcula', 'Ejemplo cotidiano'],
+      rows: [
+        ['Razón a:b', 'Comparar a con b y simplificar', '8 talleres y 12 socios → 8:12 = 2:3'],
+        ['Regla de tres', '(dato cruzado × cantidad) : referencia', '4 cajas para 2 familias → 6 familias necesitan 12 cajas'],
+        ['Reparto proporcional', 'Total : suma de partes = valor de 1 parte', '$100.000 en razón 2:3 → $20.000 por parte ($40.000 y $60.000)'],
+      ],
+    },
+    examples: [
+      {
+        title: 'Reparto de fondo vecinal según familias',
+        expression: '$150.000 entre 2 y 3 familias',
+        steps: [
+          'Sumamos las partes totales: 2 + 3 = 5 partes iguales.',
+          'Calculamos el valor de 1 parte: $150.000 : 5 = $30.000.',
+          'Grupo de 2 familias: 2 × $30.000 = $60.000.',
+          'Grupo de 3 familias: 3 × $30.000 = $90.000.',
+          'Comprobamos: $60.000 + $90.000 = $150.000.',
+        ],
+        result: '$60.000 y $90.000',
+      },
+    ],
+  },
+  {
+    id: 'm4-porcentajes',
+    moduleId: 'mod4',
+    title: '2. Porcentajes, descuentos, aumentos y presupuestos',
+    summary:
+      'La palabra "por ciento" (%) significa simplemente "de cada 100". Así, 25% quiere decir 25 de cada 100 (un cuarto del total). Nos sirve para leer presupuestos familiares, subsidios y rebajas.',
+    keyPoints: [
+      {
+        label: 'Calcular el p% de un total',
+        detail: 'Multiplica el total por el porcentaje y divide por 100. Atajo útil: el 10% siempre se calcula quitando un cero (dividir por 10).',
+      },
+      {
+        label: '¿Qué % representa una parte?',
+        detail: 'Divide la parte por el total y multiplica por 100: (parte : total) × 100.',
+      },
+      {
+        label: 'Descuento porcentual',
+        detail: 'Primero calcula cuánto dinero es el descuento, y luego réstalo al precio original.',
+      },
+      {
+        label: 'Aumento porcentual',
+        detail: 'Primero calcula cuánto dinero es el aumento, y luego súmalo al valor original.',
+      },
+    ],
+    signTable: {
+      caption: 'Atajos mentales muy útiles en la vida diaria',
+      headers: ['Porcentaje', 'Equivalencia fácil', 'Ejemplo con $80.000'],
+      rows: [
+        ['10%', 'Dividir por 10', '$8.000'],
+        ['25%', 'Dividir por 4 (la mitad de la mitad)', '$20.000'],
+        ['50%', 'Dividir por 2 (la mitad)', '$40.000'],
+        ['75%', 'Tres veces el 25%', '$60.000'],
+      ],
+    },
+    examples: [
+      {
+        title: 'Descuento en feria o farmacia comunitaria',
+        expression: '20% de descuento en $45.000',
+        steps: [
+          'Calculamos el 10% de $45.000: es $4.500.',
+          'Como 20% es el doble de 10%, el descuento es 2 × $4.500 = $9.000.',
+          'Restamos el descuento al precio original: $45.000 − $9.000 = $36.000.',
+        ],
+        result: 'Descuento: $9.000 · Precio final: $36.000',
+      },
+    ],
+  },
+  {
+    id: 'm4-tablas-graficos',
+    moduleId: 'mod4',
+    title: '3. Tablas de frecuencia e interpretación de gráficos',
+    summary:
+      'En Trabajo Social se hacen encuestas en barrios y juntas de vecinos. Una tabla de frecuencia ordena las respuestas para ver rápido cuántos eligieron cada opción y qué porcentaje representan.',
+    keyPoints: [
+      {
+        label: 'Frecuencia absoluta (f)',
+        detail: 'Es la cantidad exacta de personas o familias que dieron una respuesta. La suma de todas las frecuencias es el total encuestado (n).',
+      },
+      {
+        label: 'Frecuencia relativa porcentual (%)',
+        detail: 'Indica qué parte del total representa cada categoría: (f : total) × 100. Todas las filas juntas suman 100%.',
+      },
+      {
+        label: 'Frecuencia acumulada',
+        detail: 'Es la suma que va creciendo fila por fila desde arriba hasta llegar al total de encuestados.',
+      },
+      {
+        label: 'Cómo leer un gráfico de barras',
+        detail: 'Observa el título, la unidad del eje vertical y qué barra es más alta (mayor frecuencia) o más baja.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Encuesta en junta de vecinos (40 familias)',
+        expression: '16 familias piden talleres de oficio',
+        steps: [
+          'Total de familias encuestadas: 40.',
+          'Frecuencia de "talleres de oficio": 16 familias.',
+          'Porcentaje: (16 : 40) × 100 = 0,4 × 100 = 40%.',
+        ],
+        result: '40% de las familias',
+      },
+    ],
+  },
+  {
+    id: 'm4-medidas-centrales',
+    moduleId: 'mod4',
+    title: '4. Media (promedio), mediana y moda',
+    summary:
+      'Son tres formas de resumir un grupo de datos con un solo número representativo. Cada una responde a una pregunta distinta y es muy usada en informes sociales.',
+    keyPoints: [
+      {
+        label: 'Media o promedio',
+        detail: 'Suma todos los datos y divide por la cantidad total de datos.',
+      },
+      {
+        label: 'Mediana (el valor del centro)',
+        detail: '¡Primero SIEMPRE ordena los datos de menor a mayor! Si hay cantidad impar, es el número justo del medio. Si hay cantidad par, promedia los dos del centro.',
+      },
+      {
+        label: 'Moda (el más repetido)',
+        detail: 'Es el dato que aparece más veces. No requiere ordenar ni sumar, solo contar repeticiones.',
+      },
+      {
+        label: 'Error frecuente',
+        detail: 'Calcular la mediana sin haber ordenado los datos antes. Siempre ordénalos de menor a mayor primero.',
+      },
+    ],
+    examples: [
+      {
+        title: 'Edades de 5 vecinos en un comité',
+        expression: 'Datos: 56, 48, 36, 48, 42',
+        steps: [
+          'Ordenamos de menor a mayor: 36, 42, 48, 48, 56.',
+          'Media: (36 + 42 + 48 + 48 + 56) : 5 = 230 : 5 = 46 años.',
+          'Mediana (el dato justo del medio, posición 3): 48 años.',
+          'Moda (el número que más se repite): 48 años.',
+        ],
+        result: 'Media: 46 · Mediana: 48 · Moda: 48',
       },
     ],
   },

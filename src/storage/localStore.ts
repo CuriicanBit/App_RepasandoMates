@@ -3,11 +3,12 @@ import { ActiveExerciseSet, AppStorageState, AttemptRecord, Difficulty, Exercise
 const STORAGE_KEY = 'nivelacion_matematica_ts_v1';
 
 export function makeActiveSetKey(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty,
   source: ExerciseSource
 ): string {
-  return `${moduleId}__${difficulty}__${source}`;
+  const effectiveSource: ExerciseSource = moduleId === 'mod4' ? 'generado' : source;
+  return `${moduleId}__${difficulty}__${effectiveSource}`;
 }
 
 export const DEFAULT_STORAGE_STATE: AppStorageState = {
@@ -16,9 +17,16 @@ export const DEFAULT_STORAGE_STATE: AppStorageState = {
   activeSets: {},
   seriesCounter: 0,
   seenSignatures: [],
+  completedSeries: [],
+  adaptiveLevels: {
+    mod1: 'basico',
+    mod2: 'basico',
+    mod3: 'basico',
+    mod4: 'basico',
+  },
   preferences: {
     lastModuleId: 'mod1',
-    lastDifficulty: 'intermedio',
+    lastDifficulty: 'basico',
     lastSource: 'guia_pdf',
     lastMode: 'guiado',
   },
@@ -44,15 +52,32 @@ export function loadStorageState(): AppStorageState {
         ? parsed.seriesCounter
         : Object.keys(activeSets).length;
 
+    const completedSeries = Array.isArray(parsed.completedSeries)
+      ? parsed.completedSeries
+      : [];
+    const adaptiveLevels =
+      parsed.adaptiveLevels && typeof parsed.adaptiveLevels === 'object'
+        ? parsed.adaptiveLevels
+        : undefined;
+    const dailyChallenge =
+      parsed.dailyChallenge &&
+      typeof parsed.dailyChallenge.dayKey === 'string' &&
+      parsed.dailyChallenge.set?.exercises?.length
+        ? parsed.dailyChallenge
+        : undefined;
+
     return {
       version: 2,
       attempts: parsed.attempts,
       activeSets,
       seriesCounter,
       seenSignatures,
+      completedSeries,
+      dailyChallenge,
+      adaptiveLevels,
       preferences: {
         lastModuleId: parsed.preferences?.lastModuleId ?? 'mod1',
-        lastDifficulty: parsed.preferences?.lastDifficulty ?? 'intermedio',
+        lastDifficulty: parsed.preferences?.lastDifficulty ?? 'basico',
         lastSource: parsed.preferences?.lastSource ?? 'guia_pdf',
         lastMode: parsed.preferences?.lastMode ?? 'guiado',
       },
@@ -140,15 +165,32 @@ export function parseBackupJson(rawText: string): {
         ? candidate.seriesCounter
         : Object.keys(activeSets).length;
 
+    const completedSeries = Array.isArray(candidate.completedSeries)
+      ? candidate.completedSeries
+      : [];
+    const adaptiveLevels =
+      candidate.adaptiveLevels && typeof candidate.adaptiveLevels === 'object'
+        ? candidate.adaptiveLevels
+        : undefined;
+    const dailyChallenge =
+      candidate.dailyChallenge &&
+      typeof candidate.dailyChallenge.dayKey === 'string' &&
+      candidate.dailyChallenge.set?.exercises?.length
+        ? candidate.dailyChallenge
+        : undefined;
+
     const state: AppStorageState = {
       version: 2,
       attempts: validAttempts,
       activeSets,
       seriesCounter,
       seenSignatures,
+      completedSeries,
+      dailyChallenge,
+      adaptiveLevels,
       preferences: {
         lastModuleId: candidate.preferences?.lastModuleId ?? 'mod1',
-        lastDifficulty: candidate.preferences?.lastDifficulty ?? 'intermedio',
+        lastDifficulty: candidate.preferences?.lastDifficulty ?? 'basico',
         lastSource: candidate.preferences?.lastSource ?? 'guia_pdf',
         lastMode: candidate.preferences?.lastMode ?? 'guiado',
       },
@@ -173,7 +215,7 @@ export interface ModuleStats {
 
 export function computeModuleStats(
   attempts: AttemptRecord[],
-  moduleId: Exclude<ModuleId, 'mod4'>
+  moduleId: ModuleId
 ): ModuleStats {
   const filtered = attempts.filter((a) => a.exercise.moduleId === moduleId);
   const total = filtered.length;

@@ -36,7 +36,7 @@ interface HistoryViewProps {
 }
 
 const ACTIVE_MODULES = MODULES.filter((m) => m.available) as {
-  id: Exclude<ModuleId, 'mod4'>;
+  id: ModuleId;
   order: string;
   shortTitle: string;
 }[];
@@ -52,7 +52,7 @@ export function HistoryView({
   const [statusFilter, setStatusFilter] = useState<'todos' | 'incorrectos'>(
     initialFilterIncorrect ? 'incorrectos' : 'todos'
   );
-  const [moduleFilter, setModuleFilter] = useState<'todos' | Exclude<ModuleId, 'mod4'>>('todos');
+  const [moduleFilter, setModuleFilter] = useState<'todos' | ModuleId>('todos');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [backupNotice, setBackupNotice] = useState<{
     type: 'ok' | 'error';

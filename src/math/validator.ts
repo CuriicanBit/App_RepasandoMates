@@ -408,6 +408,84 @@ export function evaluateSubQuestion(
     };
   }
 
+  // Handle ratio questions (e.g., "2:3", "2 a 3", "2/3", "2 por cada 3")
+  if (sq.kind === 'ratio' && sq.expectedRatio) {
+    const [expA, expB] = sq.expectedRatio;
+    const ratioMatch = norm.match(/(\d+)\s*(?::|\/|\ba\b|\bpor cada\b|\bde cada\b|\bes a\b)\s*(\d+)/);
+    if (!ratioMatch) {
+      return {
+        id: sq.id,
+        status: 'incorrecto',
+        message: `Escribe la razón comparando las dos cantidades (por ejemplo: "${sq.exampleHint}").`,
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    const uA = Number(ratioMatch[1]);
+    const uB = Number(ratioMatch[2]);
+    if (uA === expA && uB === expB) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto: la razón simplificada es exacta.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    // Check if equivalent ratio but not yet simplified
+    if (uB > 0 && uA * expB === uB * expA) {
+      return {
+        id: sq.id,
+        status: 'parcial',
+        message: `La relación ${uA}:${uB} es equivalente, ¡muy bien! Para simplificarla al máximo divide ambos números por el mismo divisor (${expA}:${expB}).`,
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    // Check if reversed order
+    if (uA === expB && uB === expA) {
+      return {
+        id: sq.id,
+        status: 'parcial',
+        message: `Los números coinciden, pero revisa el orden que pide la pregunta (${expA}:${expB}, no ${uA}:${uB}).`,
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    return {
+      id: sq.id,
+      status: 'incorrecto',
+      message: `Esa razón no coincide. Revisa las dos cantidades que se comparan (ejemplo: "${sq.exampleHint}").`,
+      userAnswer: { choice, text: rawText },
+    };
+  }
+
+  // Handle text/choice category identification (e.g. chart bar or modal category)
+  if (sq.kind === 'text_choice_category') {
+    const targetList = [
+      sq.expectedText ?? '',
+      ...(sq.acceptedTexts ?? []),
+    ]
+      .filter(Boolean)
+      .map((t) => normalizeText(t));
+
+    const choiceNorm = normalizeText(choice);
+    const matchesChoice = Boolean(choiceNorm && targetList.some((t) => choiceNorm === t || choiceNorm.includes(t)));
+    const matchesText = Boolean(norm && targetList.some((t) => norm === t || norm.includes(t) || t.includes(norm) && norm.length >= 4));
+
+    if (matchesChoice || matchesText) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto: identificaste bien la categoría.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+
+    return {
+      id: sq.id,
+      status: 'incorrecto',
+      message: `Revisa cuál categoría tiene la mayor cantidad o frecuencia (ejemplo: "${sq.exampleHint}").`,
+      userAnswer: { choice, text: rawText },
+    };
+  }
+
   // Numeric + context written answers
   if (nums.length === 0) {
     return {
@@ -656,6 +734,59 @@ export function evaluateSubQuestion(
         id: sq.id,
         status: 'correcto',
         message: 'Correcto: saldo exacto en 0 unidades.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+  } else if (sq.kind === 'percent') {
+    if (exactSigned) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto: porcentaje exacto.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    // Common slip: wrote decimal proportion like 0,25 instead of 25%
+    if (nums.some((n) => Math.abs(n.value * 100 - expected) < 0.01) && expected >= 1) {
+      return {
+        id: sq.id,
+        status: 'parcial',
+        message: `El valor decimal está bien planteado, pero recuerda multiplicarlo por 100 para expresarlo como porcentaje (${fmtDecimalCL(expected)}%).`,
+        userAnswer: { choice, text: rawText },
+      };
+    }
+  } else if (sq.kind === 'currency_clp') {
+    if (exactSigned || (expected >= 0 && exactAbs && !nums.some((n) => n.hasExplicitMinus))) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto: monto en pesos chilenos exacto.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+    if (exactAbs && expected >= 0 && nums.some((n) => n.hasExplicitMinus)) {
+      return {
+        id: sq.id,
+        status: 'parcial',
+        message: `El monto (${fmtMoneyCL(absExpected)}) coincide, pero se expresa sin signo negativo.`,
+        userAnswer: { choice, text: rawText },
+      };
+    }
+  } else if (sq.kind === 'count_unit') {
+    if (exactSigned) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto.',
+        userAnswer: { choice, text: rawText },
+      };
+    }
+  } else if (sq.kind === 'stat_value') {
+    if (nums.some((n) => Math.abs(n.value - expected) < 0.06)) {
+      return {
+        id: sq.id,
+        status: 'correcto',
+        message: 'Correcto: valor estadístico exacto.',
         userAnswer: { choice, text: rawText },
       };
     }

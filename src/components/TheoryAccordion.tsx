@@ -6,7 +6,7 @@ import { ModuleId } from '../types';
 
 interface TheoryAccordionProps {
   /** Optionally filter to a single module (used inside PracticeView) */
-  filterModuleId?: Exclude<ModuleId, 'mod4'>;
+  filterModuleId?: ModuleId;
   /** Compact mode starts all collapsed */
   compact?: boolean;
   defaultOpenId?: string;

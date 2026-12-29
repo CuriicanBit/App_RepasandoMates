@@ -7,6 +7,7 @@ import {
   makeId,
 } from './format';
 import { PDF_BANK } from './pdfBank';
+import { generateMod4Exercise, getMod4SeriesTemplates } from './mod4Generators';
 
 const ORIGINAL_PDF_KEYS = new Set<string>(
   PDF_BANK.map((e) => (e.expression ? e.expression.replace(/\s+/g, '') : e.prompt.replace(/\s+/g, '')))
@@ -1176,10 +1177,14 @@ function genM3Stock(difficulty: Difficulty): Exercise {
 // ---------- PUBLIC DISPATCHERS ----------
 
 function buildByTemplate(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty,
   templateKey?: string
 ): Exercise {
+  if (moduleId === 'mod4') {
+    return generateMod4Exercise(difficulty, templateKey);
+  }
+
   if (moduleId === 'mod1') {
     if (templateKey === 'm1_nat_add' || templateKey === 'm1_nat_sub' || templateKey === 'm1_nat_mul' || templateKey === 'm1_nat_div') {
       return genM1NaturalOp(templateKey);
@@ -1230,9 +1235,16 @@ function buildByTemplate(
 
 /** Archetype blueprints faithfully matching the structure of the uploaded PDF guides (with fresh numbers) */
 function getGuideBlueprints(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty
 ): { templateKey: string; label: string }[] {
+  if (moduleId === 'mod4') {
+    return getMod4SeriesTemplates(difficulty).map((tk) => ({
+      templateKey: tk,
+      label: 'Ejercicios generados',
+    }));
+  }
+
   if (moduleId === 'mod1') {
     if (difficulty === 'basico') {
       return [
@@ -1300,29 +1312,32 @@ function getGuideBlueprints(
 }
 
 export function generateExercise(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty,
   source: ExerciseSource,
   excludeSignatures: string[] = [],
   templateKey?: string,
   customSourceRef?: string
 ): Exercise {
+  // Module 4 has no PDF guides: always use 'generado'
+  const effectiveSource: ExerciseSource = moduleId === 'mod4' ? 'generado' : source;
   const excludedSet = new Set(excludeSignatures);
 
-  for (let attempt = 0; attempt < 20; attempt++) {
+  for (let attempt = 0; attempt < 25; attempt++) {
     const ex = buildByTemplate(moduleId, difficulty, templateKey);
     const dedupKey = getExerciseDedupKey(ex);
 
     const matchesPdf =
-      ORIGINAL_PDF_SIGNATURES.has(ex.signature) || ORIGINAL_PDF_KEYS.has(dedupKey);
+      moduleId !== 'mod4' &&
+      (ORIGINAL_PDF_SIGNATURES.has(ex.signature) || ORIGINAL_PDF_KEYS.has(dedupKey));
     const matchesHistory = excludedSet.has(ex.signature);
 
-    if ((!matchesPdf && !matchesHistory) || attempt === 19) {
+    if ((!matchesPdf && !matchesHistory) || attempt === 24) {
       return {
         ...ex,
-        source,
+        source: effectiveSource,
         sourceRef:
-          source === 'guia_pdf'
+          effectiveSource === 'guia_pdf'
             ? customSourceRef ?? 'Formato guía · Valores nuevos'
             : undefined,
       };
@@ -1334,7 +1349,7 @@ export function generateExercise(
 
 /** Generate a fixed worksheet/series of fresh exercises without repeating PDF originals or previous history */
 export function generateFreshSeries(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty,
   source: ExerciseSource,
   count = 5,
@@ -1342,8 +1357,21 @@ export function generateFreshSeries(
 ): Exercise[] {
   const result: Exercise[] = [];
   const used = [...excludeSignatures];
+  const effectiveSource: ExerciseSource = moduleId === 'mod4' ? 'generado' : source;
 
-  if (source === 'guia_pdf') {
+  // Module 4 series always progress smoothly across its 5 ordered topics
+  if (moduleId === 'mod4') {
+    const templates = getMod4SeriesTemplates(difficulty);
+    for (let i = 0; i < count; i++) {
+      const tk = templates[i % templates.length];
+      const ex = generateExercise('mod4', difficulty, 'generado', used, tk);
+      used.push(ex.signature);
+      result.push(ex);
+    }
+    return result;
+  }
+
+  if (effectiveSource === 'guia_pdf') {
     const blueprints = getGuideBlueprints(moduleId, difficulty);
     for (let i = 0; i < count; i++) {
       const bp = blueprints[i % blueprints.length];
@@ -1370,11 +1398,77 @@ export function generateFreshSeries(
 }
 
 export function generateExamSet(
-  moduleId: Exclude<ModuleId, 'mod4'>,
+  moduleId: ModuleId,
   difficulty: Difficulty,
   source: ExerciseSource,
   count = 5,
   excludeSignatures: string[] = []
 ): Exercise[] {
   return generateFreshSeries(moduleId, difficulty, source, count, excludeSignatures);
+}
+
+/**
+ * Generates 5 mixed fresh exercises for "Desafío del día",
+ * combining already-practiced modules and always including Module 4.
+ * Uses each module's current adaptive difficulty (defaulting to 'basico').
+ */
+export function generateDailyChallengeSet(
+  practicedModuleIds: ModuleId[],
+  adaptiveLevels: Partial<Record<ModuleId, Difficulty>> = {},
+  count = 5,
+  excludeSignatures: string[] = []
+): Exercise[] {
+  const uniquePracticed = practicedModuleIds.filter((id) => id !== 'mod4');
+  const pool: ModuleId[] = [...uniquePracticed, 'mod4'];
+
+  // If the learner hasn't practiced other modules yet, give a clean progressive Mod 4 series
+  if (pool.length === 1) {
+    const level = adaptiveLevels.mod4 ?? 'basico';
+    return generateFreshSeries('mod4', level, 'generado', count, excludeSignatures);
+  }
+
+  // Pick a balanced sequence across practiced modules + mod4 (always include mod4 at least once, preferably twice when pool is small)
+  const chosenOrder: ModuleId[] = [];
+  const shuffledPracticed = [...uniquePracticed].sort(() => Math.random() - 0.5);
+
+  if (count === 5 && pool.length === 2) {
+    // e.g. [mod1, mod4, mod1, mod4, mod4] -> balanced 2 + 3
+    chosenOrder.push(shuffledPracticed[0], 'mod4', shuffledPracticed[0], 'mod4', 'mod4');
+  } else if (count === 5 && pool.length === 3) {
+    chosenOrder.push(
+      shuffledPracticed[0],
+      'mod4',
+      shuffledPracticed[1],
+      'mod4',
+      shuffledPracticed[0]
+    );
+  } else {
+    // Pool has 4 modules (mod1, mod2, mod3, mod4): one of each + one extra mod4
+    chosenOrder.push(
+      shuffledPracticed[0],
+      'mod4',
+      shuffledPracticed[1] ?? 'mod4',
+      shuffledPracticed[2] ?? shuffledPracticed[0],
+      'mod4'
+    );
+  }
+
+  // Build exercises avoiding duplicates and respecting each module's adaptive difficulty
+  const result: Exercise[] = [];
+  const used = [...excludeSignatures];
+  const m4Templates = getMod4SeriesTemplates(adaptiveLevels.mod4 ?? 'basico');
+  let m4Idx = 0;
+
+  for (let i = 0; i < count; i++) {
+    const modId = chosenOrder[i % chosenOrder.length];
+    const diff = adaptiveLevels[modId] ?? 'basico';
+    const templateKey =
+      modId === 'mod4' ? m4Templates[m4Idx++ % m4Templates.length] : undefined;
+
+    const ex = generateExercise(modId, diff, 'generado', used, templateKey);
+    used.push(ex.signature);
+    result.push(ex);
+  }
+
+  return result;
 }

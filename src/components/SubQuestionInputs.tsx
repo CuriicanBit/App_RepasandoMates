@@ -15,6 +15,7 @@ interface SubQuestionInputsProps {
   onChange: (sqId: string, next: SubQuestionAnswer) => void;
   evaluations?: SubQuestionEval[];
   disabled?: boolean;
+  hideExpectedAnswer?: boolean;
   onSubmitEnter?: () => void;
 }
 
@@ -24,6 +25,7 @@ export function SubQuestionInputs({
   onChange,
   evaluations,
   disabled = false,
+  hideExpectedAnswer = false,
   onSubmitEnter,
 }: SubQuestionInputsProps) {
   const evalById = new Map(evaluations?.map((e) => [e.id, e]));
@@ -61,9 +63,11 @@ export function SubQuestionInputs({
               </label>
             </div>
 
-            {(isQualMoney || isQualStock) && (
+            {(isQualMoney || isQualStock || (sq.choiceOptions && sq.choiceOptions.length > 0)) && (
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={sq.prompt}>
-                {(isQualMoney
+                {(sq.choiceOptions && sq.choiceOptions.length > 0
+                  ? sq.choiceOptions
+                  : isQualMoney
                   ? [
                       { value: 'disponible', label: 'Dinero disponible' },
                       { value: 'deuda', label: 'Queda con deuda' },
@@ -82,9 +86,16 @@ export function SubQuestionInputs({
                       type="button"
                       disabled={disabled}
                       onClick={() =>
-                        onChange(sq.id, { ...val, choice: opt.value })
+                        onChange(sq.id, {
+                          ...val,
+                          choice: opt.value,
+                          text:
+                            sq.kind === 'text_choice_category'
+                              ? opt.label
+                              : val.text,
+                        })
                       }
-                      className={`rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-colors min-h-[42px] whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+                      className={`rounded-lg border px-4 py-3 text-base font-medium transition-colors min-h-[48px] whitespace-nowrap cursor-pointer disabled:opacity-60 ${
                         selected
                           ? 'border-accent bg-accent text-white'
                           : 'border-border-hairline bg-surface text-ink hover:bg-surface-subtle'
@@ -112,16 +123,20 @@ export function SubQuestionInputs({
                   }
                 }}
                 placeholder={sq.placeholder}
-                className="w-full rounded-lg border border-border-hairline bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-muted/70 focus:border-accent disabled:bg-surface-subtle/60 disabled:text-ink-muted min-h-[48px]"
+                className="w-full rounded-lg border border-border-hairline bg-surface px-4 py-3.5 text-lg text-ink placeholder:text-ink-muted/70 focus:border-accent disabled:bg-surface-subtle/60 disabled:text-ink-muted min-h-[54px]"
               />
-              <p className="text-xs text-ink-muted">
-                Formato esperado: {sq.exampleHint}. Se aceptan variaciones con o sin tildes, signo $, puntos de miles y redacción natural.
-              </p>
+              {!hideExpectedAnswer && (
+                <p className="text-sm text-ink-muted">
+                  {sq.kind === 'text_choice_category'
+                    ? `Puedes elegir una opción arriba o escribirla (ejemplo: ${sq.exampleHint}).`
+                    : `Ejemplo de formato: ${sq.exampleHint}.`}
+                </p>
+              )}
             </div>
 
             {ev && (
               <div
-                className={`flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-sm ${
+                className={`flex items-start gap-2.5 rounded-lg px-4 py-3 text-base ${
                   ev.status === 'correcto'
                     ? 'bg-success-soft text-success'
                     : ev.status === 'parcial'
@@ -130,23 +145,27 @@ export function SubQuestionInputs({
                 }`}
               >
                 {ev.status === 'correcto' ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 ) : ev.status === 'parcial' ? (
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 ) : (
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 )}
                 <div className="space-y-0.5">
                   <p className="font-semibold">
                     {ev.status === 'correcto'
-                      ? 'Correcto'
+                      ? '¡Muy bien!'
                       : ev.status === 'parcial'
                       ? 'Casi listo'
-                      : 'Revisar'}
+                      : 'Revisa este paso'}
                   </p>
-                  <p className="text-ink/90">{ev.message}</p>
-                  {ev.status !== 'correcto' && (
-                    <p className="text-xs text-ink-muted pt-0.5">
+                  <p className="text-ink/90 text-sm sm:text-base">
+                    {hideExpectedAnswer && ev.status === 'incorrecto'
+                      ? 'Todavía no coincide. Mira la pista de abajo y vuelve a intentarlo con calma.'
+                      : ev.message}
+                  </p>
+                  {ev.status !== 'correcto' && !hideExpectedAnswer && (
+                    <p className="text-sm text-ink-muted pt-0.5">
                       Referencia esperada: <span className="font-medium text-ink">{sq.canonicalAnswer}</span>
                     </p>
                   )}

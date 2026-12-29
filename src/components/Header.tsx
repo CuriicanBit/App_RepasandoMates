@@ -18,7 +18,7 @@ export function Header({ currentView, onNavigate, onQuickExam }: HeaderProps) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border-hairline bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 lg:px-8">
           {/* Zone 1: Single-element brand wordmark */}
           <button
             type="button"
@@ -63,7 +63,7 @@ export function Header({ currentView, onNavigate, onQuickExam }: HeaderProps) {
             <button
               type="button"
               onClick={onQuickExam}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+              className="rounded-lg bg-accent px-3.5 sm:px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
             >
               Examen corto
             </button>
@@ -84,7 +84,7 @@ export function Header({ currentView, onNavigate, onQuickExam }: HeaderProps) {
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`flex flex-1 flex-col items-center justify-center gap-1 py-2.5 min-h-[56px] text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 min-h-[54px] text-xs font-medium transition-colors cursor-pointer ${
                 active ? 'text-accent font-semibold' : 'text-ink-muted'
               }`}
             >

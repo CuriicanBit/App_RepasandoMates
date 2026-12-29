@@ -15,6 +15,7 @@ export const MODULES: ModuleInfo[] = [
       'Multiplicación y división con signos',
     ],
     available: true,
+    hasPdfSource: true,
     pdfRefs: 'Taller de Matemáticas Básica · Actividades 1, 3 y 4',
   },
   {
@@ -31,6 +32,7 @@ export const MODULES: ModuleInfo[] = [
       'Cadenas con enteros negativos',
     ],
     available: true,
+    hasPdfSource: true,
     pdfRefs: 'Taller Act. 5 y Guía Operatoria Combinada',
   },
   {
@@ -47,40 +49,24 @@ export const MODULES: ModuleInfo[] = [
       'Buceo y control de stock en farmacia',
     ],
     available: true,
+    hasPdfSource: true,
     pdfRefs: 'Guía Operatoria Combinada · Problemas 1 al 7',
   },
   {
     id: 'mod4',
     order: '04',
-    shortTitle: 'Razones y porcentajes',
+    shortTitle: 'Razones y estadística',
     title: 'Razones, Proporciones, Porcentajes y Estadística',
     description:
-      'Estructura modular preparada para incorporar los siguientes contenidos del programa Técnico Social sin modificar tu historial actual.',
+      'Aplicaciones cotidianas de Trabajo Social en Chile: presupuestos familiares, ayudas sociales, encuestas de barrio y juntas de vecinos.',
     topics: [
-      'Razones y proporciones directas e inversas',
-      'Porcentajes, descuentos y presupuestos',
+      'Razones, regla de tres y reparto proporcional',
+      'Porcentajes, descuentos, aumentos y presupuestos',
       'Tablas de frecuencia e interpretación de gráficos',
-      'Media, mediana y moda en datos sociales',
+      'Media (promedio), mediana y moda',
     ],
-    available: false,
-    plannedSubtopics: [
-      {
-        title: 'Razones y proporciones',
-        detail: 'Comparación de cantidades, regla de tres simple y reparto proporcional en contextos comunitarios.',
-      },
-      {
-        title: 'Porcentajes aplicados',
-        detail: 'Cálculo de variaciones porcentuales, cobertura de beneficios sociales, subsidios y presupuestos familiares.',
-      },
-      {
-        title: 'Estadística básica descriptiva',
-        detail: 'Lectura de tablas de frecuencia, porcentajes acumulados, promedio (media), mediana y moda.',
-      },
-      {
-        title: 'Evaluación contextualizada',
-        detail: 'Ejercicios de respuesta escrita con validación flexible, pistas progresivas y desglose paso a paso.',
-      },
-    ],
+    available: true,
+    hasPdfSource: false,
   },
 ];
 
